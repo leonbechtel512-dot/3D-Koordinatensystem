@@ -1,0 +1,595 @@
+```html
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lernpfad: Punkte & Körper im Raum</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700;9..144,900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    body { margin: 0; font-family: 'DM Sans', system-ui, sans-serif; }
+    .font-display { font-family: 'Fraunces', Georgia, serif; font-variation-settings: 'opsz' 144; letter-spacing: -0.02em; }
+    .font-body { font-family: 'DM Sans', system-ui, sans-serif; }
+    .grid-paper {
+      background-image:
+        linear-gradient(rgba(31,27,22,0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(31,27,22,0.06) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    @keyframes wiggle { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+    .wiggle { animation: wiggle 1.6s ease-in-out infinite; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-up { animation: fadeUp 0.5s ease-out; }
+    ::selection { background-color: rgba(217, 119, 87, 0.3); }
+  </style>
+</head>
+<body class="bg-[#F7F2E7]">
+  <div id="root"></div>
+
+  <script type="text/babel" data-presets="react">
+    const { useState } = React;
+
+    /* ──────────────── Icons (Lucide-Style) ──────────────── */
+    const SvgIcon = ({ children, className = "w-5 h-5", strokeWidth = 2, fill = "none", style, ...rest }) => (
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill={fill} stroke="currentColor"
+        strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} style={style} {...rest}>
+        {children}
+      </svg>
+    );
+
+    const Check = (p) => <SvgIcon {...p}><path d="M20 6 9 17l-5-5"/></SvgIcon>;
+    const PenTool = (p) => <SvgIcon {...p}><path d="M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z"/><path d="m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a.999.999 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18"/><path d="m2.3 2.3 7.286 7.286"/><circle cx="11" cy="11" r="2"/></SvgIcon>;
+    const Eye = (p) => <SvgIcon {...p}><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0Z"/><circle cx="12" cy="12" r="3"/></SvgIcon>;
+    const Box = (p) => <SvgIcon {...p}><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></SvgIcon>;
+    const Lightbulb = (p) => <SvgIcon {...p}><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></SvgIcon>;
+    const Sparkles = (p) => <SvgIcon {...p}><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.582a.5.5 0 0 1 0 .962L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></SvgIcon>;
+    const Lock = (p) => <SvgIcon {...p}><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></SvgIcon>;
+    const Unlock = (p) => <SvgIcon {...p}><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></SvgIcon>;
+    const Circle = (p) => <SvgIcon {...p}><circle cx="12" cy="12" r="10"/></SvgIcon>;
+    const Compass = (p) => <SvgIcon {...p}><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/><circle cx="12" cy="12" r="10"/></SvgIcon>;
+    const ShieldAlert = (p) => <SvgIcon {...p}><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></SvgIcon>;
+    const Flame = (p) => <SvgIcon {...p}><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></SvgIcon>;
+    const ArrowRight = (p) => <SvgIcon {...p}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></SvgIcon>;
+    const Star = (p) => <SvgIcon {...p}><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></SvgIcon>;
+
+    /* ──────────────── Main Lernpfad ──────────────── */
+    function Lernpfad() {
+      const [completed, setCompleted] = useState([false, false, false]);
+      const [showWarning, setShowWarning] = useState(false);
+      const [confirmStep, setConfirmStep] = useState(0);
+      const [unlocked, setUnlocked] = useState(false);
+
+      const toggleComplete = (idx) => {
+        const next = [...completed];
+        next[idx] = !next[idx];
+        setCompleted(next);
+      };
+
+      const allDone = completed.every(Boolean);
+      const doneCount = completed.filter(Boolean).length;
+
+      const requestUnlock = () => { setConfirmStep(1); setShowWarning(true); };
+      const nextConfirm = () => setConfirmStep(2);
+      const finalConfirm = () => {
+        setShowWarning(false);
+        setUnlocked(true);
+        setConfirmStep(0);
+        setTimeout(() => {
+          const el = document.getElementById('loesungen');
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 180);
+      };
+      const cancel = () => { setShowWarning(false); setConfirmStep(0); };
+
+      return (
+        <div className="min-h-screen bg-[#F7F2E7] text-[#1F1B16] font-body">
+          {/* Header */}
+          <header className="border-b-2 border-[#1F1B16]/10">
+            <div className="max-w-4xl mx-auto px-6 pt-12 pb-10">
+              <div className="flex items-center gap-2 text-[#D97757] text-xs uppercase tracking-[0.25em] font-semibold mb-4">
+                <Compass className="w-4 h-4" />
+                <span>Hausaufgabe · Wiederholung</span>
+              </div>
+              <h1 className="font-display text-5xl md:text-6xl font-bold leading-[0.95] mb-5">
+                Lernpfad:<br />
+                <span className="italic text-[#D97757]">Punkte & Körper</span> im Raum
+              </h1>
+              <p className="text-[#1F1B16]/70 text-lg max-w-2xl leading-relaxed">
+                Drei Aufgaben rund um das <span className="font-semibold text-[#1F1B16]">dreidimensionale Koordinatensystem</span>. 
+                Öffne <span className="font-semibold">GoodNotes</span>, leg dein Heft bereit — und bitte wirklich mit Stift zeichnen, nicht nur durchklicken. 🖊️
+              </p>
+            </div>
+          </header>
+
+          {/* Fortschritt */}
+          <div className="max-w-4xl mx-auto px-6 py-6">
+            <div className="flex items-center justify-between gap-4 bg-white border-2 border-[#1F1B16]/10 rounded-2xl p-4">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-xl bg-[#D97757]/10 border border-[#D97757]/20 flex items-center justify-center">
+                  <Flame className="w-5 h-5 text-[#D97757]" />
+                </div>
+                <div>
+                  <div className="text-[10px] uppercase tracking-[0.2em] text-[#1F1B16]/50 font-semibold">Fortschritt</div>
+                  <div className="font-display text-xl font-bold">
+                    {doneCount} <span className="text-[#1F1B16]/40 font-medium">von</span> 3 <span className="text-[#1F1B16]/60 text-base font-medium">Aufgaben</span>
+                  </div>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className={`w-10 h-2 rounded-full transition-all duration-500 ${completed[i] ? 'bg-[#D97757]' : 'bg-[#1F1B16]/10'}`} />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Aufgabe 1 */}
+          <section className="max-w-4xl mx-auto px-6 py-4">
+            <TaskCard number={1} icon={PenTool} title="Punkte einzeichnen" subtitle="Lass deinen Stift sprechen"
+              color="#D97757" completed={completed[0]} onToggle={() => toggleComplete(0)}>
+              <div className="space-y-4">
+                <p className="leading-relaxed">
+                  Zeichne zunächst ein sauberes dreidimensionales Koordinatensystem 
+                  (<span className="italic">x₁-Achse nach vorn-unten, x₂-Achse nach rechts, x₃-Achse nach oben</span>) auf eine leere Seite in GoodNotes. 
+                  Trage anschließend folgende fünf Punkte ein:
+                </p>
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                  {[
+                    { name: 'P₁', coord: '3 | 2 | 1' },
+                    { name: 'P₂', coord: '−1 | 4 | 0' },
+                    { name: 'P₃', coord: '0 | 0 | 3' },
+                    { name: 'P₄', coord: '2 | −2 | −1' },
+                    { name: 'P₅', coord: '0 | 3 | −2' },
+                  ].map((p) => (
+                    <div key={p.name} className="bg-[#F7F2E7] border-2 border-dashed border-[#D97757]/30 rounded-xl p-3 text-center">
+                      <div className="font-display font-bold text-[#D97757] text-lg">{p.name}</div>
+                      <div className="font-mono text-sm mt-1 text-[#1F1B16]/80">({p.coord})</div>
+                    </div>
+                  ))}
+                </div>
+                <InfoBox color="#2D5F5D" title="Und dann überlegst du …">
+                  Welche deiner Punkte liegen auf einer <strong>Koordinatenachse</strong>, welche in einer <strong>Koordinatenebene</strong>? 
+                  Und welche liegen einfach „allgemein" im Raum? Schreib deine Beobachtung handschriftlich unter die Zeichnung.
+                </InfoBox>
+              </div>
+            </TaskCard>
+          </section>
+
+          {/* Aufgabe 2 */}
+          <section className="max-w-4xl mx-auto px-6 py-4">
+            <TaskCard number={2} icon={Eye} title="Punkte ablesen" subtitle="Wo versteckt sich wer?"
+              color="#2D5F5D" completed={completed[1]} onToggle={() => toggleComplete(1)}>
+              <div className="space-y-4">
+                <p className="leading-relaxed">
+                  Unten siehst du einen <span className="font-semibold">Quader ABCDEFGH</span>. 
+                  Nur die vordere Ecke <span className="font-mono font-semibold text-[#D97757]">A(2 | 1 | 0)</span> ist bereits beschriftet. 
+                  Die sieben übrigen Ecken sollst du aus der Zeichnung <em>ablesen</em>.
+                </p>
+                <div className="bg-white border-2 border-[#1F1B16]/10 rounded-2xl p-3 md:p-5 flex justify-center">
+                  <QuaderSVG />
+                </div>
+                <InfoBox color="#2D5F5D" title="So gehst du vor">
+                  Übertrage den Quader in dein Heft (GoodNotes). Zeichne für jede Ecke <strong>Hilfslinien</strong> parallel zu den Koordinatenachsen, 
+                  um die Werte eindeutig ablesen zu können. Notiere dann nacheinander die Koordinaten von <span className="font-mono">B, C, D, E, F, G</span> und <span className="font-mono">H</span>.
+                </InfoBox>
+              </div>
+            </TaskCard>
+          </section>
+
+          {/* Aufgabe 3 */}
+          <section className="max-w-4xl mx-auto px-6 py-4">
+            <TaskCard number={3} icon={Box} title="Körper einzeichnen" subtitle="Der Quader, der fast fertig ist"
+              color="#B45309" completed={completed[2]} onToggle={() => toggleComplete(2)}>
+              <div className="space-y-5">
+                <p className="leading-relaxed">
+                  Von einem Quader <span className="font-semibold">ABCDEFGH</span> sind alle Kanten <span className="font-semibold">parallel zu den Koordinatenachsen</span>. 
+                  Bekannt sind vier Ecken:
+                </p>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  {[
+                    { name: 'A', coord: '1 | 0 | 0' },
+                    { name: 'B', coord: '1 | 4 | 0' },
+                    { name: 'D', coord: '−2 | 0 | 0' },
+                    { name: 'E', coord: '1 | 0 | 3' },
+                  ].map((p) => (
+                    <div key={p.name} className="bg-[#F7F2E7] border-2 border-dashed border-[#B45309]/30 rounded-xl p-3 text-center">
+                      <div className="font-display font-bold text-[#B45309] text-lg">{p.name}</div>
+                      <div className="font-mono text-sm mt-1 text-[#1F1B16]/80">({p.coord})</div>
+                    </div>
+                  ))}
+                </div>
+                <div className="space-y-3">
+                  <SubTask letter="a" text="Zeichne den Quader vollständig in ein dreidimensionales Koordinatensystem ein." />
+                  <SubTask letter="b" text="Bestimme die Koordinaten der restlichen Eckpunkte C, F, G und H." />
+                  <SubTask letter="c" bonus text="Zeichne alle Punkte im Inneren des Quaders, die die x₂-Koordinate 2 und die x₃-Koordinate 1 haben. Welche geometrische Figur ergibt sich dadurch?" />
+                </div>
+              </div>
+            </TaskCard>
+          </section>
+
+          {/* Lösungen verdeckt */}
+          <section className="max-w-4xl mx-auto px-6 py-10" id="loesungen">
+            {!unlocked ? (
+              <div className="relative bg-white border-2 border-[#1F1B16]/15 rounded-3xl p-8 md:p-10 overflow-hidden">
+                <div className="absolute inset-0 grid-paper opacity-50 pointer-events-none"></div>
+                <div className="relative">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="w-12 h-12 rounded-xl bg-[#1F1B16] flex items-center justify-center">
+                      <Lock className="w-5 h-5 text-[#F7F2E7]" />
+                    </div>
+                    <div>
+                      <div className="text-[10px] uppercase tracking-[0.25em] font-semibold text-[#1F1B16]/50">Selbstkontrolle</div>
+                      <h2 className="font-display text-3xl md:text-4xl font-bold">Die Lösungen warten</h2>
+                    </div>
+                  </div>
+                  <p className="text-[#1F1B16]/70 max-w-2xl mb-6 leading-relaxed">
+                    Hier unten findest du eine <strong>Zusammenfassung mit allen Lösungen</strong> — zur Selbstkontrolle, 
+                    damit du sehen kannst, ob du richtig liegst. 
+                    <span className="italic">Aber nur, wenn du wirklich fertig gezeichnet hast.</span>
+                  </p>
+                  <button onClick={requestUnlock} disabled={!allDone}
+                    className={`group flex items-center gap-3 px-6 py-4 rounded-2xl font-semibold transition-all ${
+                      allDone ? 'bg-[#D97757] hover:bg-[#C56240] text-white shadow-lg hover:shadow-xl hover:-translate-y-0.5'
+                              : 'bg-[#1F1B16]/10 text-[#1F1B16]/40 cursor-not-allowed'
+                    }`}>
+                    <Unlock className="w-5 h-5" />
+                    <span>Lösungen freischalten</span>
+                    {allDone && <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />}
+                  </button>
+                  {!allDone && (
+                    <p className="mt-4 text-sm text-[#1F1B16]/50 italic flex items-center gap-2">
+                      <Circle className="w-3 h-3" />
+                      <span>Erst die drei Aufgaben als „erledigt" markieren ({doneCount}/3).</span>
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="fade-up"><SolutionSection /></div>
+            )}
+          </section>
+
+          {/* Footer */}
+          <footer className="max-w-4xl mx-auto px-6 py-10 text-center">
+            <div className="inline-flex items-center gap-2 text-[#1F1B16]/40 text-sm">
+              <Sparkles className="w-4 h-4" />
+              <span>Lernpfad · Punkte und Figuren im Raum · Kapitel 1</span>
+            </div>
+          </footer>
+
+          {/* Warning Modal */}
+          {showWarning && (
+            <div className="fixed inset-0 z-50 bg-[#1F1B16]/60 backdrop-blur-sm flex items-center justify-center p-4 fade-up">
+              <div className="bg-[#F7F2E7] rounded-3xl max-w-md w-full p-8 shadow-2xl border-2 border-[#B45309]/30">
+                <div className="flex justify-center mb-4">
+                  <div className="w-16 h-16 rounded-2xl bg-[#B45309]/15 flex items-center justify-center wiggle">
+                    <ShieldAlert className="w-8 h-8 text-[#B45309]" />
+                  </div>
+                </div>
+                {confirmStep === 1 && (
+                  <>
+                    <h3 className="font-display text-3xl font-bold text-center mb-3">Moment mal …</h3>
+                    <p className="text-center text-[#1F1B16]/80 leading-relaxed mb-6">
+                      Hast du <span className="font-semibold">wirklich</span> alle drei Aufgaben <span className="italic">selbst</span> in GoodNotes gezeichnet?
+                      <br /><br />
+                      <span className="text-[#B45309] font-semibold">Lösungen abschreiben ist Schummeln</span>{' '}
+                      — und du lernst so nichts für die Klassenarbeit. 🙃
+                    </p>
+                    <div className="flex flex-col gap-3">
+                      <button onClick={nextConfirm} className="w-full bg-[#1F1B16] hover:bg-[#2F2B26] text-[#F7F2E7] py-3 rounded-xl font-semibold transition-colors">
+                        <span>Ja, ich habe alles selbst gezeichnet</span>
+                      </button>
+                      <button onClick={cancel} className="w-full bg-transparent hover:bg-[#1F1B16]/5 text-[#1F1B16]/70 py-3 rounded-xl font-medium transition-colors">
+                        <span>Ups — ich zeichne lieber noch kurz</span>
+                      </button>
+                    </div>
+                  </>
+                )}
+                {confirmStep === 2 && (
+                  <>
+                    <h3 className="font-display text-3xl font-bold text-center mb-3">Ganz ehrlich?</h3>
+                    <p className="text-center text-[#1F1B16]/80 leading-relaxed mb-6">
+                      Auch die <span className="font-semibold">Zusatzaufgabe</span> bei Aufgabe 3? Und du hast wirklich bei jedem Punkt überlegt, wo er liegt?
+                      <br /><br />
+                      <span className="italic">Niemand schaut zu — außer deinem eigenen Können in der nächsten Klausur.</span>
+                    </p>
+                    <div className="flex flex-col gap-3">
+                      <button onClick={finalConfirm} className="w-full bg-[#D97757] hover:bg-[#C56240] text-white py-3 rounded-xl font-semibold transition-colors flex items-center justify-center gap-2">
+                        <Unlock className="w-5 h-5" />
+                        <span>Ja, ich bin wirklich fertig</span>
+                      </button>
+                      <button onClick={cancel} className="w-full bg-transparent hover:bg-[#1F1B16]/5 text-[#1F1B16]/70 py-3 rounded-xl font-medium transition-colors">
+                        <span>Ich zeichne noch kurz zu Ende</span>
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    /* ──────────────── Hilfs-Komponenten ──────────────── */
+    function TaskCard({ number, icon: Icon, title, subtitle, color, completed, onToggle, children }) {
+      return (
+        <div className={`relative bg-white rounded-3xl border-2 transition-all ${completed ? 'border-[#2D5F5D]/40' : 'border-[#1F1B16]/10'}`}>
+          <div className="p-6 md:p-8">
+            <div className="flex items-start gap-4 mb-5">
+              <div className="relative flex-shrink-0">
+                <div className="w-14 h-14 rounded-2xl flex items-center justify-center"
+                  style={{ backgroundColor: `${color}18`, color }}>
+                  <Icon className="w-6 h-6" strokeWidth={2} />
+                </div>
+                <div className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center border-2 border-white font-display"
+                  style={{ backgroundColor: color }}>{number}</div>
+              </div>
+              <div>
+                <div className="text-[10px] uppercase tracking-[0.2em] font-bold" style={{ color }}>Aufgabe {number}</div>
+                <h2 className="font-display text-2xl md:text-3xl font-bold leading-tight">{title}</h2>
+                <div className="text-sm text-[#1F1B16]/50 italic mt-1">{subtitle}</div>
+              </div>
+            </div>
+            <div className="text-[#1F1B16]/90">{children}</div>
+            <div className="mt-6 pt-5 border-t border-dashed border-[#1F1B16]/15">
+              <button onClick={onToggle}
+                className={`group flex items-center gap-3 transition-all ${completed ? 'text-[#2D5F5D]' : 'text-[#1F1B16]/60 hover:text-[#1F1B16]'}`}>
+                <div className={`w-6 h-6 rounded-md border-2 flex items-center justify-center transition-all ${completed ? 'bg-[#2D5F5D] border-[#2D5F5D]' : 'border-[#1F1B16]/30 group-hover:border-[#1F1B16]/60'}`}>
+                  {completed && <Check className="w-4 h-4 text-white" strokeWidth={3} />}
+                </div>
+                <span className="font-semibold">{completed ? 'Erledigt — gut gemacht!' : 'Ich habe alles in GoodNotes gezeichnet'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function SubTask({ letter, text, bonus }) {
+      return (
+        <div className="flex gap-3 items-start">
+          <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center font-display font-bold text-sm ${bonus ? 'bg-[#B45309] text-white' : 'text-[#1F1B16]'}`}
+            style={bonus ? {} : { backgroundColor: 'rgba(31,27,22,0.08)' }}>
+            {letter}
+          </div>
+          <p className="leading-relaxed pt-1">
+            {bonus && <span className="inline-block mr-2 text-[10px] uppercase tracking-[0.2em] font-bold text-[#B45309] align-middle">Zusatz</span>}
+            {text}
+          </p>
+        </div>
+      );
+    }
+
+    function InfoBox({ color, title, children }) {
+      return (
+        <div className="border-l-4 rounded-r-xl p-4" style={{ backgroundColor: `${color}0D`, borderColor: color }}>
+          <div className="flex items-start gap-3">
+            <Lightbulb className="w-5 h-5 flex-shrink-0 mt-0.5" style={{ color }} />
+            <div>
+              <div className="font-semibold mb-1">{title}</div>
+              <div className="text-sm text-[#1F1B16]/80 leading-relaxed">{children}</div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    /* ──────────────── SVG für Aufgabe 2 ──────────────── */
+    function QuaderSVG() {
+      // 1 Kästchen = 15 px
+      // x₂, x₃: 1 Einheit = 2 Kästchen (30 px)
+      // x₁:     1 Einheit = 1 Kästchendiagonale — Projektion (-15, +15)
+      const k = 15;
+      const O = [195, 285];
+      const P = (x1, x2, x3) => [O[0] + 2 * k * x2 - k * x1, O[1] - 2 * k * x3 + k * x1];
+      const pts = {
+        A: P(2, 1, 0), B: P(2, 4, 0), C: P(0, 4, 0), D: P(0, 1, 0),
+        E: P(2, 1, 2), F: P(2, 4, 2), G: P(0, 4, 2), H: P(0, 1, 2),
+      };
+      const x1End = P(4.5, 0, 0);
+      const x2End = P(0, 7.5, 0);
+      const x3End = P(0, 0, 3.5);
+
+      return (
+        <svg viewBox="105 155 345 220" className="w-full max-w-[580px] h-auto" fontFamily="'DM Sans', sans-serif">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#1F1B16" />
+            </marker>
+            <pattern id="kaestchen" x="0" y="0" width={k} height={k} patternUnits="userSpaceOnUse">
+              <path d={`M ${k} 0 L 0 0 0 ${k}`} fill="none" stroke="#1F1B16" strokeOpacity="0.14" strokeWidth="0.6" />
+            </pattern>
+          </defs>
+          <rect x="105" y="155" width="345" height="220" fill="url(#kaestchen)" />
+
+          <line x1={O[0]} y1={O[1]} x2={x1End[0]} y2={x1End[1]} stroke="#1F1B16" strokeWidth="1.4" markerEnd="url(#arr)" />
+          <line x1={O[0]} y1={O[1]} x2={x2End[0]} y2={x2End[1]} stroke="#1F1B16" strokeWidth="1.4" markerEnd="url(#arr)" />
+          <line x1={O[0]} y1={O[1]} x2={x3End[0]} y2={x3End[1]} stroke="#1F1B16" strokeWidth="1.4" markerEnd="url(#arr)" />
+
+          <text x={x1End[0] - 16} y={x1End[1] + 14} fill="#1F1B16" fontSize="15" fontStyle="italic" fontWeight="600">x₁</text>
+          <text x={x2End[0] + 8} y={x2End[1] + 5} fill="#1F1B16" fontSize="15" fontStyle="italic" fontWeight="600">x₂</text>
+          <text x={x3End[0] - 18} y={x3End[1] - 4} fill="#1F1B16" fontSize="15" fontStyle="italic" fontWeight="600">x₃</text>
+
+          {[1, 2, 3, 4].map((n) => {
+            const [x, y] = P(n, 0, 0);
+            return (
+              <g key={`x1-${n}`}>
+                <line x1={x - 3} y1={y - 3} x2={x + 3} y2={y + 3} stroke="#1F1B16" strokeWidth="1.2" />
+                <text x={x - 14} y={y + 4} fill="#1F1B16" fontSize="10">{n}</text>
+              </g>
+            );
+          })}
+          {[1, 2, 3, 4, 5, 6, 7].map((n) => {
+            const [x, y] = P(0, n, 0);
+            return (
+              <g key={`x2-${n}`}>
+                <line x1={x} y1={y - 3} x2={x} y2={y + 3} stroke="#1F1B16" strokeWidth="1.2" />
+                <text x={x - 3} y={y + 15} fill="#1F1B16" fontSize="10">{n}</text>
+              </g>
+            );
+          })}
+          {[1, 2, 3].map((n) => {
+            const [x, y] = P(0, 0, n);
+            return (
+              <g key={`x3-${n}`}>
+                <line x1={x - 3} y1={y} x2={x + 3} y2={y} stroke="#1F1B16" strokeWidth="1.2" />
+                <text x={x - 13} y={y + 4} fill="#1F1B16" fontSize="10">{n}</text>
+              </g>
+            );
+          })}
+
+          <text x={O[0] - 12} y={O[1] + 15} fill="#1F1B16" fontSize="11" fontWeight="600">0</text>
+
+          <line x1={pts.D[0]} y1={pts.D[1]} x2={pts.A[0]} y2={pts.A[1]} stroke="#2D5F5D" strokeWidth="1.5" strokeDasharray="4 3" opacity="0.75" />
+          <line x1={pts.D[0]} y1={pts.D[1]} x2={pts.C[0]} y2={pts.C[1]} stroke="#2D5F5D" strokeWidth="1.5" strokeDasharray="4 3" opacity="0.75" />
+          <line x1={pts.D[0]} y1={pts.D[1]} x2={pts.H[0]} y2={pts.H[1]} stroke="#2D5F5D" strokeWidth="1.5" strokeDasharray="4 3" opacity="0.75" />
+
+          <polyline points={`${pts.A.join(',')} ${pts.B.join(',')} ${pts.C.join(',')}`} fill="none" stroke="#2D5F5D" strokeWidth="2.2" />
+          <polyline points={`${pts.E.join(',')} ${pts.F.join(',')} ${pts.G.join(',')} ${pts.H.join(',')} ${pts.E.join(',')}`} fill="none" stroke="#2D5F5D" strokeWidth="2.2" />
+          <line x1={pts.A[0]} y1={pts.A[1]} x2={pts.E[0]} y2={pts.E[1]} stroke="#2D5F5D" strokeWidth="2.2" />
+          <line x1={pts.B[0]} y1={pts.B[1]} x2={pts.F[0]} y2={pts.F[1]} stroke="#2D5F5D" strokeWidth="2.2" />
+          <line x1={pts.C[0]} y1={pts.C[1]} x2={pts.G[0]} y2={pts.G[1]} stroke="#2D5F5D" strokeWidth="2.2" />
+
+          {Object.entries(pts).map(([label, [x, y]]) => {
+            const offsets = {
+              A: [-14, 20], B: [7, -6], C: [7, -6], D: [-6, -8],
+              E: [-14, -4], F: [7, -4], G: [7, -4], H: [-14, -4],
+            };
+            const [dx, dy] = offsets[label];
+            return (
+              <g key={label}>
+                <circle cx={x} cy={y} r={label === 'A' ? 4.5 : 3}
+                  fill={label === 'A' ? '#D97757' : '#1F1B16'}
+                  stroke={label === 'A' ? 'white' : 'none'} strokeWidth="2" />
+                <text x={x + dx} y={y + dy} fill={label === 'A' ? '#D97757' : '#1F1B16'}
+                  fontSize="14" fontWeight="700" fontStyle="italic">{label}</text>
+              </g>
+            );
+          })}
+
+          <text x={pts.A[0] - 55} y={pts.A[1] + 38} fill="#D97757" fontSize="11" fontWeight="600">A(2 | 1 | 0)</text>
+        </svg>
+      );
+    }
+
+    /* ──────────────── Lösungen ──────────────── */
+    function SolutionSection() {
+      return (
+        <div className="bg-white rounded-3xl border-2 border-[#2D5F5D]/30 overflow-hidden">
+          <div className="bg-[#2D5F5D] text-[#F7F2E7] p-6 md:p-8">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center">
+                <Unlock className="w-6 h-6" />
+              </div>
+              <div>
+                <div className="text-[10px] uppercase tracking-[0.25em] font-semibold opacity-70 mb-1">Entsperrt · Selbstkontrolle</div>
+                <h2 className="font-display text-3xl md:text-4xl font-bold">Zusammenfassung & Lösungen</h2>
+              </div>
+            </div>
+          </div>
+          <div className="p-6 md:p-8 space-y-9">
+            <div>
+              <SolutionHeading color="#D97757" number="1" title="Punkte einzeichnen" />
+              <p className="text-sm text-[#1F1B16]/60 italic mb-3">Lage der fünf Punkte im Koordinatensystem:</p>
+              <div className="space-y-2">
+                <SolutionRow name="P₁(3 | 2 | 1)" lage="allgemeine Lage im Raum" reason="keine Koordinate ist 0" />
+                <SolutionRow highlight name="P₂(−1 | 4 | 0)" lage="in der x₁x₂-Ebene" reason="weil x₃ = 0" />
+                <SolutionRow highlight name="P₃(0 | 0 | 3)" lage="auf der x₃-Achse" reason="weil x₁ = x₂ = 0" />
+                <SolutionRow name="P₄(2 | −2 | −1)" lage="allgemeine Lage im Raum" reason="keine Koordinate ist 0" />
+                <SolutionRow highlight name="P₅(0 | 3 | −2)" lage="in der x₂x₃-Ebene" reason="weil x₁ = 0" />
+              </div>
+            </div>
+            <div>
+              <SolutionHeading color="#2D5F5D" number="2" title="Punkte ablesen" />
+              <p className="text-sm text-[#1F1B16]/60 italic mb-3">Die sieben Ecken des Quaders (bekannt war A(2 | 1 | 0)):</p>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                {[['B', '2 | 4 | 0'],['C', '0 | 4 | 0'],['D', '0 | 1 | 0'],['E', '2 | 1 | 2'],['F', '2 | 4 | 2'],['G', '0 | 4 | 2'],['H', '0 | 1 | 2']].map(([l, c]) => (
+                  <div key={l} className="bg-[#F7F2E7] border border-[#2D5F5D]/15 rounded-xl p-3 font-mono text-sm">
+                    <span className="font-display font-bold text-[#2D5F5D] mr-1.5">{l}</span>({c})
+                  </div>
+                ))}
+              </div>
+              <p className="text-sm text-[#1F1B16]/70 mt-3 italic">
+                Merke: A, B, C, D liegen in der <strong>x₁x₂-Ebene</strong> (x₃ = 0). E, F, G, H liegen zwei Einheiten darüber (x₃ = 2).
+              </p>
+            </div>
+            <div>
+              <SolutionHeading color="#B45309" number="3" title="Körper einzeichnen" />
+              <div className="space-y-4">
+                <div>
+                  <div className="text-sm font-semibold text-[#1F1B16]/80 mb-1">a) Zeichnung</div>
+                  <p className="text-sm text-[#1F1B16]/75 leading-relaxed">
+                    Der Quader hat die Kantenlängen <span className="font-mono font-semibold">3</span> in x₁-Richtung (von −2 bis 1), 
+                    <span className="font-mono font-semibold"> 4</span> in x₂-Richtung (von 0 bis 4) und 
+                    <span className="font-mono font-semibold"> 3</span> in x₃-Richtung (von 0 bis 3). 
+                    Die Ecken A und B liegen auf der x₁x₂-Ebene, E liegt genau über A.
+                  </p>
+                </div>
+                <div>
+                  <div className="text-sm font-semibold text-[#1F1B16]/80 mb-2">b) Übrige Eckpunkte</div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                    {[['C', '−2 | 4 | 0'],['F', '1 | 4 | 3'],['G', '−2 | 4 | 3'],['H', '−2 | 0 | 3']].map(([l, c]) => (
+                      <div key={l} className="bg-[#F7F2E7] border border-[#B45309]/20 rounded-xl p-3 font-mono text-sm">
+                        <span className="font-display font-bold text-[#B45309] mr-1.5">{l}</span>({c})
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="border-l-4 border-[#B45309] rounded-r-xl p-4" style={{ backgroundColor: 'rgba(180,83,9,0.08)' }}>
+                  <div className="text-sm font-bold text-[#B45309] mb-1 uppercase tracking-wider">c) Zusatz</div>
+                  <p className="text-sm text-[#1F1B16]/85 leading-relaxed">
+                    Wenn x₂ = 2 und x₃ = 1 fest sind, bleibt nur noch x₁ variabel. 
+                    Es ergibt sich eine <strong>Strecke parallel zur x₁-Achse</strong>: 
+                    alle Punkte der Form <span className="font-mono">(x₁ | 2 | 1)</span> mit <span className="font-mono">−2 &lt; x₁ &lt; 1</span>.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="pt-5 border-t border-[#1F1B16]/10 flex items-center gap-3 text-[#2D5F5D]">
+              <Star className="w-5 h-5" fill="currentColor" />
+              <span className="font-semibold">Wenn deine Lösungen stimmen, bist du für die nächste Stunde bereit — gut gemacht! 🎯</span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function SolutionHeading({ color, number, title }) {
+      return (
+        <h3 className="font-display text-2xl font-bold mb-3 flex items-center gap-3" style={{ color }}>
+          <span className="inline-flex items-center justify-center w-8 h-8 rounded-full text-base font-bold"
+            style={{ backgroundColor: `${color}20` }}>{number}</span>
+          {title}
+        </h3>
+      );
+    }
+
+    function SolutionRow({ name, lage, reason, highlight }) {
+      return (
+        <div className={`flex flex-col md:flex-row md:items-center gap-1 md:gap-4 p-3 rounded-xl border ${highlight ? 'bg-[#D97757]/5 border-[#D97757]/20' : 'bg-[#F7F2E7] border-transparent'}`}>
+          <div className="font-mono font-semibold text-[#1F1B16] md:w-40 flex-shrink-0">{name}</div>
+          <div className="flex-1">
+            <div className={highlight ? 'text-[#D97757] font-semibold' : 'text-[#1F1B16]'}>{lage}</div>
+            <div className="text-xs text-[#1F1B16]/55 italic">{reason}</div>
+          </div>
+        </div>
+      );
+    }
+
+    /* ──────────────── Render ──────────────── */
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<Lernpfad />);
+  </script>
+</body>
+</html>
+```
